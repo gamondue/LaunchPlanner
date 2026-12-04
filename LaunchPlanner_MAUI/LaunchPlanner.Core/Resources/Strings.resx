@@ -50,7 +50,7 @@
   <data name="Events_Tooltip_StartTime" xml:space="preserve"><value>Enter the start time (hh:mm:ss).</value></data>
   <data name="Events_Tooltip_Now" xml:space="preserve"><value>Set Start to now and End to now plus the selected offset.</value></data>
   <data name="Events_Tooltip_EndDate" xml:space="preserve"><value>Select the end date.</value></data>
-  <data name="Events_Tooltip_EndTime" xml:space="preserve"><value>Enter the end time (hh:mm:ss).</value></data>
+  <data name="Events_Tooltip_EndTime" xml:space="preserve"><value>Enter the end time (hh:mm:ss), or leave it blank for an open-ended event.</value></data>
   <data name="Events_Tooltip_EndOffsetValue" xml:space="preserve"><value>Offset amount used by Now for End.</value></data>
   <data name="Events_Tooltip_EndOffsetUnit" xml:space="preserve"><value>Offset unit used by Now for End.</value></data>
   <data name="Events_Tooltip_DurationDays" xml:space="preserve"><value>Duration days.</value></data>

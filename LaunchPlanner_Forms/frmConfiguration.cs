@@ -103,6 +103,18 @@ namespace gamon.LaunchPlanner
         private void fillDatagrid()
         {
             dgrdEvents.Rows.Clear();
+            listEvents.Sort((a, b) =>
+            {
+                int byTime = a.StartAll.TimeOfDay.CompareTo(b.StartAll.TimeOfDay);
+                if (byTime != 0)
+                    return byTime;
+
+                int byDate = a.StartAll.CompareTo(b.StartAll);
+                return byDate != 0
+                    ? byDate
+                    : StringComparer.CurrentCulture.Compare(a.Description, b.Description);
+            });
+
             for (int i = 0; i < listEvents.Count; i++)
             {
                 Event ev = (Event)listEvents[i];
@@ -172,7 +184,11 @@ namespace gamon.LaunchPlanner
             if (currentEvent != null)
             { 
                 currentEvent.StartAll = dtpkStart.Value;
-                dgrdEvents.Rows[currentEventListIndex].Cells[0].Value = dtpkStart.Value.ToString();
+                fillDatagrid();
+                currentEventListIndex = listEvents.IndexOf(currentEvent);
+                dgrdEvents.ClearSelection();
+                if (currentEventListIndex >= 0 && currentEventListIndex < dgrdEvents.Rows.Count)
+                    dgrdEvents.Rows[currentEventListIndex].Selected = true;
             }
         }
 

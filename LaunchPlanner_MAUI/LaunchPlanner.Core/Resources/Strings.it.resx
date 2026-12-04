@@ -50,7 +50,7 @@
   <data name="Events_Tooltip_StartTime" xml:space="preserve"><value>Inserisci l'orario di inizio (hh:mm:ss).</value></data>
   <data name="Events_Tooltip_Now" xml:space="preserve"><value>Imposta Inizio ad adesso e Fine ad adesso più l'offset selezionato.</value></data>
   <data name="Events_Tooltip_EndDate" xml:space="preserve"><value>Seleziona la data di fine.</value></data>
-  <data name="Events_Tooltip_EndTime" xml:space="preserve"><value>Inserisci l'orario di fine (hh:mm:ss).</value></data>
+  <data name="Events_Tooltip_EndTime" xml:space="preserve"><value>Inserisci l'orario di fine (hh:mm:ss), oppure lascia vuoto per evento senza fine.</value></data>
   <data name="Events_Tooltip_EndOffsetValue" xml:space="preserve"><value>Valore dell'offset usato da Ora per la Fine.</value></data>
   <data name="Events_Tooltip_EndOffsetUnit" xml:space="preserve"><value>Unità dell'offset usata da Ora per la Fine.</value></data>
   <data name="Events_Tooltip_DurationDays" xml:space="preserve"><value>Giorni della durata.</value></data>

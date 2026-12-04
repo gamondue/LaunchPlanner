@@ -687,6 +687,24 @@ public sealed class ViewModelTests
     }
 
     [Fact]
+    public void Editor_SortsRowsByStartTimeOfDay()
+    {
+        var f = new Fixture();
+        var afternoon = Now.Date.AddHours(15);
+        var morning = Now.Date.AddHours(8);
+        var night = Now.Date.AddHours(22);
+        f.Store.Replace([
+            Sample("afternoon") with { Start = afternoon, Finish = afternoon.AddHours(1) },
+            Sample("night") with { Start = night, Finish = night.AddHours(1) },
+            Sample("morning") with { Start = morning, Finish = morning.AddHours(1) }
+        ]);
+
+        f.Events.Refresh();
+
+        Assert.Equal(["morning", "afternoon", "night"], f.Events.Rows.Select(row => row.Description));
+    }
+
+    [Fact]
     public void Editor_IgnoresAnInvalidTimeUntilItIsCorrected()
     {
         var f = new Fixture();
@@ -718,6 +736,22 @@ public sealed class ViewModelTests
         Assert.Equal("", f.Events.Url);
         Assert.Equal("", f.Events.StartTime);
         Assert.Equal("", f.Events.FinishTime);
+    }
+
+    [Fact]
+    public void AddingWithoutEndTimeCreatesAnOpenEndedEvent()
+    {
+        var f = new Fixture();
+        f.Events.Refresh();
+        f.Events.Description = "sempre";
+        f.Events.StartTime = "10:20:30";
+        f.Events.FinishTime = "";
+        f.Events.SelectedPeriod = PeriodOption.All.Single(o => o.Period == Periodicity.Hour);
+
+        f.Events.AddCommand.Execute(null);
+
+        Assert.Equal(new DateTime(9999, 12, 31, 23, 59, 59), Assert.Single(f.Store.Events).Finish);
+        Assert.Equal("", f.Events.Message);
     }
 
     [Fact]

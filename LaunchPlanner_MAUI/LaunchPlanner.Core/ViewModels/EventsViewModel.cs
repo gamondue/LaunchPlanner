@@ -11,6 +11,7 @@ namespace LaunchPlanner.Core.ViewModels;
 public sealed partial class EventsViewModel : ObservableObject
 {
     private const string TimeFormat = "HH:mm:ss";
+    private static readonly DateTime OpenEndedFinish = new(9999, 12, 31, 23, 59, 59);
     private const int MaximumDurationField = 9999; // i valori enormi non stanno in un TimeSpan
 
     private readonly EventStore store;
@@ -101,22 +102,26 @@ public sealed partial class EventsViewModel : ObservableObject
     {
         SelectedRow = null;
         Rows.Clear();
-        foreach (var ev in store.Events)
+        foreach (var ev in store.Events
+                     .OrderBy(ev => ev.Start.TimeOfDay)
+                     .ThenBy(ev => ev.Start)
+                     .ThenBy(ev => ev.Description, StringComparer.CurrentCulture))
         {
             var row = new EventRow(ev, icons);
-            row.EnabledToggled += OnRowEnabledToggled;
+            row.EnabledToggled += (toggledRow, before) => OnRowEnabledToggled(toggledRow, before);
             Rows.Add(row);
         }
     }
 
     // La casella della riga vale come una modifica del modulo: subito in memoria, sul file con Salva
-    private void OnRowEnabledToggled(EventRow row)
+    private void OnRowEnabledToggled(EventRow row, ScheduledEvent before)
     {
-        var index = Rows.IndexOf(row);
+        var index = StoreIndexOf(before);
         if (index < 0)
             return;
 
         store.Update(index, row.Event);
+        SortRows();
         if (row != SelectedRow)
             return;
 
@@ -183,7 +188,11 @@ public sealed partial class EventsViewModel : ObservableObject
     private void Erase()
     {
         if (SelectedRow is not null)
-            store.RemoveAt(Rows.IndexOf(SelectedRow));
+        {
+            var index = StoreIndexOf(SelectedRow.Event);
+            if (index >= 0)
+                store.RemoveAt(index);
+        }
     }
 
     [RelayCommand]
@@ -284,8 +293,16 @@ public sealed partial class EventsViewModel : ObservableObject
         isLoadingForm = true;
         StartDate = ev.Start.Date;
         StartTime = ev.Start.ToString(TimeFormat, CultureInfo.InvariantCulture);
-        FinishDate = ev.Finish.Date;
-        FinishTime = ev.Finish.ToString(TimeFormat, CultureInfo.InvariantCulture);
+        if (ev.Finish == OpenEndedFinish)
+        {
+            FinishDate = ev.Start.Date;
+            FinishTime = "";
+        }
+        else
+        {
+            FinishDate = ev.Finish.Date;
+            FinishTime = ev.Finish.ToString(TimeFormat, CultureInfo.InvariantCulture);
+        }
         DurationDays = ev.Duration.Days.ToString(CultureInfo.InvariantCulture);
         DurationHours = ev.Duration.Hours.ToString(CultureInfo.InvariantCulture);
         DurationMinutes = ev.Duration.Minutes.ToString(CultureInfo.InvariantCulture);
@@ -305,19 +322,53 @@ public sealed partial class EventsViewModel : ObservableObject
         if (ReadForm(SelectedPeriod.Period) is not { } ev)
             return;
 
-        store.Update(Rows.IndexOf(SelectedRow), ev);
+        var index = StoreIndexOf(SelectedRow.Event);
+        if (index < 0)
+            return;
+
+        store.Update(index, ev);
         SelectedRow.Event = ev;
+        SortRows();
+    }
+
+    private void SortRows()
+    {
+        var ordered = Rows
+            .OrderBy(row => row.Event.Start.TimeOfDay)
+            .ThenBy(row => row.Event.Start)
+            .ThenBy(row => row.Event.Description, StringComparer.CurrentCulture)
+            .ToList();
+
+        for (var targetIndex = 0; targetIndex < ordered.Count; targetIndex++)
+        {
+            var row = ordered[targetIndex];
+            var currentIndex = Rows.IndexOf(row);
+            if (currentIndex != targetIndex)
+                Rows.Move(currentIndex, targetIndex);
+        }
+    }
+
+    private int StoreIndexOf(ScheduledEvent ev)
+    {
+        for (var index = 0; index < store.Events.Count; index++)
+        {
+            if (Equals(store.Events[index], ev))
+                return index;
+        }
+        return -1;
     }
 
     private ScheduledEvent? ReadForm(Periodicity period)
     {
-        if (Combine(StartDate, StartTime) is not { } start || Combine(FinishDate, FinishTime) is not { } finish)
+        if (Combine(StartDate, StartTime) is not { } start)
+            return null;
+        if (!TryCombineOptional(FinishDate, FinishTime, out var finish))
             return null;
 
         return new ScheduledEvent
         {
             Start = start,
-            Finish = finish,
+            Finish = finish ?? OpenEndedFinish,
             Duration = new TimeSpan(Number(DurationDays), Number(DurationHours), Number(DurationMinutes), Number(DurationSeconds)),
             Period = period,
             Description = Description,
@@ -330,6 +381,19 @@ public sealed partial class EventsViewModel : ObservableObject
         => date is { } day && TimeOnly.TryParse(time, CultureInfo.InvariantCulture, out var clock)
             ? day.Date + clock.ToTimeSpan()
             : null;
+
+    private static bool TryCombineOptional(DateTime? date, string time, out DateTime? combined)
+    {
+        combined = null;
+        if (string.IsNullOrWhiteSpace(time))
+            return true;
+
+        if (Combine(date, time) is not { } value)
+            return false;
+
+        combined = value;
+        return true;
+    }
 
     private bool TryReadNowOffset(out int amount, out OffsetUnit unit)
     {

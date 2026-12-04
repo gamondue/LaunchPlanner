@@ -4,7 +4,7 @@ using LaunchPlanner.Core.Services;
 
 namespace LaunchPlanner.Services
 {
-    // Su Windows l'utente sceglie una cartella qualsiasi o un singolo file, anche in OneDrive o Google Drive.
+    // Su Windows l'utente sceglie una cartella qualsiasi, incluse cartelle virtuali cloud montate nel file system.
     // Su Android il selettore di cartelle restituisce URI, non percorsi del file system, quindi le alternative
     // allo spazio privato sono la cartella Download/LaunchPlanner, accessibile anche dal PC, e un singolo file nel cloud.
     // Su iOS lo spazio del programma resta l'unico
@@ -26,7 +26,7 @@ namespace LaunchPlanner.Services
 
         public string SelectedFolder => AppPaths.SelectedFolder();
 
-#if WINDOWS || ANDROID
+#if ANDROID
         public bool IsCloudFileSupported => true;
 #else
         public bool IsCloudFileSupported => false;

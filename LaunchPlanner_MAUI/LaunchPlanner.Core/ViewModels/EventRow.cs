@@ -9,9 +9,10 @@ namespace LaunchPlanner.Core.ViewModels;
 public sealed class EventRow(ScheduledEvent ev, IEventIconProvider? icons = null) : ObservableObject
 {
     private const string GeneralDateFormat = "G"; // data e ora nel formato dell'utente
+    private static readonly DateTime OpenEndedFinish = new(9999, 12, 31, 23, 59, 59);
 
     // Solo per i cambi fatti dalla casella della riga, non per quelli che arrivano dal modulo
-    public event Action<EventRow>? EnabledToggled;
+    public event Action<EventRow, ScheduledEvent>? EnabledToggled;
 
     public ScheduledEvent Event
     {
@@ -31,8 +32,9 @@ public sealed class EventRow(ScheduledEvent ev, IEventIconProvider? icons = null
             if (value == ev.Enabled)
                 return;
 
+            var before = ev;
             Event = ev with { Enabled = value };
-            EnabledToggled?.Invoke(this);
+            EnabledToggled?.Invoke(this, before);
         }
     }
 
@@ -40,7 +42,7 @@ public sealed class EventRow(ScheduledEvent ev, IEventIconProvider? icons = null
     public byte[]? Icon => icons?.GetIconPng(ev.Url);
 
     public string Start => ev.Start.ToString(GeneralDateFormat, CultureInfo.CurrentCulture);
-    public string Finish => ev.Finish.ToString(GeneralDateFormat, CultureInfo.CurrentCulture);
+    public string Finish => ev.Finish == OpenEndedFinish ? "" : ev.Finish.ToString(GeneralDateFormat, CultureInfo.CurrentCulture);
     public string Duration => ev.Duration.ToString("c", CultureInfo.InvariantCulture);
     public string Period => PeriodOption.All.First(option => option.Period == ev.Period).Caption;
 

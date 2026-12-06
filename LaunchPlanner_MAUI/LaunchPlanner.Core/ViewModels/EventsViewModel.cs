@@ -21,6 +21,10 @@ public sealed partial class EventsViewModel : ObservableObject
     private readonly ActivityLog log;
     private readonly IEventIconProvider icons;
     private bool isLoadingForm;
+    private RowSnapshot? snapshot;
+
+    // La riga in modifica com'era quando è stata selezionata (o salvata l'ultima volta)
+    private sealed record RowSnapshot(EventRow Row, ScheduledEvent Event, bool HadUnsavedChanges);
 
     public EventsViewModel(
         EventStore store, IEventLauncher launcher, IBackgroundScheduler background,
@@ -32,6 +36,8 @@ public sealed partial class EventsViewModel : ObservableObject
         this.shell = shell;
         this.log = log;
         this.icons = icons;
+        foreach (var day in CustomDays)
+            day.Toggled += OnCustomDayToggled;
         store.Changed += Refresh;
         store.UnsavedChangesChanged += () => OnPropertyChanged(nameof(HasUnsavedChanges));
         Refresh();
@@ -80,7 +86,27 @@ public sealed partial class EventsViewModel : ObservableObject
     public partial string DurationSeconds { get; set; } = "0";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCustomPeriod))]
     public partial PeriodOption? SelectedPeriod { get; set; }
+
+    // I controlli del periodo personalizzato si vedono solo quando servono
+    public bool IsCustomPeriod => SelectedPeriod?.Period == Periodicity.Custom;
+
+    // Periodo personalizzato: giorni della settimana oppure intervallo, mai entrambi
+    public IReadOnlyList<CustomDayOption> CustomDays { get; } =
+        [.. WeekDaysExtensions.InOrder.Select(day => new CustomDayOption(day))];
+
+    [ObservableProperty]
+    public partial string CustomIntervalDays { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string CustomIntervalHours { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string CustomIntervalMinutes { get; set; } = "0";
+
+    [ObservableProperty]
+    public partial string CustomIntervalSeconds { get; set; } = "0";
 
     [ObservableProperty]
     public partial string Description { get; set; } = "";
@@ -100,6 +126,7 @@ public sealed partial class EventsViewModel : ObservableObject
 
     public void Refresh()
     {
+        snapshot = null; // le righe vengono ricreate: non c'è più niente da ripristinare
         SelectedRow = null;
         Rows.Clear();
         foreach (var ev in store.Events
@@ -122,6 +149,9 @@ public sealed partial class EventsViewModel : ObservableObject
 
         store.Update(index, row.Event);
         SortRows();
+        // La casella di un'altra riga è una modifica a sé: resta da salvare anche dopo un ripristino
+        if (snapshot is not null && snapshot.Row != row)
+            snapshot = snapshot with { HadUnsavedChanges = true };
         if (row != SelectedRow)
             return;
 
@@ -132,8 +162,31 @@ public sealed partial class EventsViewModel : ObservableObject
 
     partial void OnSelectedRowChanged(EventRow? value)
     {
-        if (value is not null)
-            FillForm(value.Event);
+        if (value is null)
+            return;
+
+        if (snapshot?.Row != value)
+        {
+            RevertUnsavedRow();
+            snapshot = new RowSnapshot(value, value.Event, store.HasUnsavedChanges);
+        }
+        FillForm(value.Event);
+    }
+
+    // Lasciare una riga senza salvare ne annulla le modifiche
+    private void RevertUnsavedRow()
+    {
+        if (snapshot is not { } previous)
+            return;
+
+        snapshot = null;
+        var index = StoreIndexOf(previous.Row.Event);
+        if (index < 0)
+            return;
+
+        store.Revert(index, previous.Event, previous.HadUnsavedChanges);
+        previous.Row.Event = previous.Event;
+        SortRows();
     }
 
     partial void OnStartDateChanged(DateTime? value) => ApplyForm();
@@ -152,6 +205,54 @@ public sealed partial class EventsViewModel : ObservableObject
             SelectedPeriod = PeriodOption.All.First(option => option.Period == SelectedRow.Event.Period);
         else
             ApplyForm();
+    }
+
+    partial void OnCustomIntervalDaysChanged(string value) => OnCustomIntervalChanged(value);
+    partial void OnCustomIntervalHoursChanged(string value) => OnCustomIntervalChanged(value);
+    partial void OnCustomIntervalMinutesChanged(string value) => OnCustomIntervalChanged(value);
+    partial void OnCustomIntervalSecondsChanged(string value) => OnCustomIntervalChanged(value);
+
+    // Un intervallo diverso da zero toglie i giorni scelti
+    private void OnCustomIntervalChanged(string value)
+    {
+        if (!isLoadingForm && Number(value) != 0)
+            WithoutApplying(() =>
+            {
+                foreach (var day in CustomDays)
+                    day.IsChecked = false;
+            });
+        ApplyForm();
+    }
+
+    // Un giorno scelto azzera l'intervallo
+    private void OnCustomDayToggled(CustomDayOption day)
+    {
+        if (!isLoadingForm && day.IsChecked)
+            WithoutApplying(() => SetCustomInterval(TimeSpan.Zero));
+        ApplyForm();
+    }
+
+    // Più campi cambiati insieme valgono come una modifica sola
+    private void WithoutApplying(Action change)
+    {
+        var wasLoading = isLoadingForm;
+        isLoadingForm = true;
+        change();
+        isLoadingForm = wasLoading;
+    }
+
+    private void SetCustomInterval(TimeSpan interval)
+    {
+        CustomIntervalDays = interval.Days.ToString(CultureInfo.InvariantCulture);
+        CustomIntervalHours = interval.Hours.ToString(CultureInfo.InvariantCulture);
+        CustomIntervalMinutes = interval.Minutes.ToString(CultureInfo.InvariantCulture);
+        CustomIntervalSeconds = interval.Seconds.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void SetCustomDays(WeekDays days)
+    {
+        foreach (var day in CustomDays)
+            day.IsChecked = days.HasFlag(day.Day);
     }
 
     partial void OnDescriptionChanged(string value) => ApplyForm();
@@ -181,6 +282,7 @@ public sealed partial class EventsViewModel : ObservableObject
     private void Clear()
     {
         Message = "";
+        RevertUnsavedRow();
         PrepareNewEventForm();
     }
 
@@ -216,6 +318,9 @@ public sealed partial class EventsViewModel : ObservableObject
             return;
         }
 
+        // Quello che è sul file diventa il nuovo punto di ripristino
+        if (snapshot is not null)
+            snapshot = snapshot with { Event = snapshot.Row.Event, HadUnsavedChanges = false };
         Message = "";
         background.Rearm();
     }
@@ -282,6 +387,8 @@ public sealed partial class EventsViewModel : ObservableObject
         DurationMinutes = "0";
         DurationSeconds = "0";
         SelectedPeriod = null;
+        SetCustomDays(WeekDays.None);
+        SetCustomInterval(TimeSpan.Zero);
         Description = "";
         Url = "";
         IsEventEnabled = true;
@@ -308,6 +415,8 @@ public sealed partial class EventsViewModel : ObservableObject
         DurationMinutes = ev.Duration.Minutes.ToString(CultureInfo.InvariantCulture);
         DurationSeconds = ev.Duration.Seconds.ToString(CultureInfo.InvariantCulture);
         SelectedPeriod = PeriodOption.All.First(option => option.Period == ev.Period);
+        SetCustomDays(ev.CustomDays);
+        SetCustomInterval(ev.CustomInterval);
         Description = ev.Description;
         Url = ev.Url;
         IsEventEnabled = ev.Enabled;
@@ -365,12 +474,23 @@ public sealed partial class EventsViewModel : ObservableObject
         if (!TryCombineOptional(FinishDate, FinishTime, out var finish))
             return null;
 
+        // Gli altri periodi non portano con sé i dettagli rimasti nei controlli nascosti
+        var isCustom = period == Periodicity.Custom;
+        var customDays = isCustom
+            ? CustomDays.Where(day => day.IsChecked).Aggregate(WeekDays.None, (days, day) => days | day.Day)
+            : WeekDays.None;
+        var customInterval = isCustom
+            ? new TimeSpan(Number(CustomIntervalDays), Number(CustomIntervalHours), Number(CustomIntervalMinutes), Number(CustomIntervalSeconds))
+            : TimeSpan.Zero;
+
         return new ScheduledEvent
         {
             Start = start,
             Finish = finish ?? OpenEndedFinish,
             Duration = new TimeSpan(Number(DurationDays), Number(DurationHours), Number(DurationMinutes), Number(DurationSeconds)),
             Period = period,
+            CustomDays = customDays,
+            CustomInterval = customInterval,
             Description = Description,
             Url = Url,
             Enabled = IsEventEnabled,

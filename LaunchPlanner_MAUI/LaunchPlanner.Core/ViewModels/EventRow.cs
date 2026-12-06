@@ -44,7 +44,22 @@ public sealed class EventRow(ScheduledEvent ev, IEventIconProvider? icons = null
     public string Start => ev.Start.ToString(GeneralDateFormat, CultureInfo.CurrentCulture);
     public string Finish => ev.Finish == OpenEndedFinish ? "" : ev.Finish.ToString(GeneralDateFormat, CultureInfo.CurrentCulture);
     public string Duration => ev.Duration.ToString("c", CultureInfo.InvariantCulture);
-    public string Period => PeriodOption.All.First(option => option.Period == ev.Period).Caption;
+    public string Period => PeriodOption.All.First(option => option.Period == ev.Period).Caption + CustomDetails;
+
+    // "personalizzato (lun gio)" oppure "personalizzato (ogni 1.02:00:00)"
+    private string CustomDetails
+    {
+        get
+        {
+            if (ev.Period != Periodicity.Custom)
+                return "";
+            if (ev.CustomDays != WeekDays.None)
+                return $" ({string.Join(' ', WeekDaysExtensions.InOrder.Where(day => ev.CustomDays.HasFlag(day)).Select(CustomDayOption.ShortName))})";
+            if (ev.CustomInterval > TimeSpan.Zero)
+                return $" ({string.Format(Strings.EventRow_CustomEvery, ev.CustomInterval.ToString("c", CultureInfo.InvariantCulture))})";
+            return "";
+        }
+    }
 
     // Testo "Abilitato: Sì/No": si aggiorna insieme alla casella, perché cambia l'evento
     public string Enabled => ev.Enabled ? Strings.Common_Yes : Strings.Common_No;

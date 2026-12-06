@@ -14,6 +14,13 @@ public sealed record ScheduledEvent
 
     public Periodicity Period { get; init; }
 
+    // Solo per Periodicity.Custom, ed è usato uno solo dei due: i giorni in cui ripetere l'evento
+    // all'ora di Start, oppure il passo fisso tra una ripetizione e l'altra.
+    // Senza nessuno dei due il periodo si ricava dalla durata, come in LaunchPlanner_Forms.
+    public WeekDays CustomDays { get; init; }
+
+    public TimeSpan CustomInterval { get; init; }
+
     public string Description { get; init; } = "";
 
     public string Url { get; init; } = "";

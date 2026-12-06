@@ -63,7 +63,7 @@ public static class ScheduleFile
                 ev.Start.ToString(DateFormat, CultureInfo.InvariantCulture),
                 ev.Finish.ToString(DateFormat, CultureInfo.InvariantCulture),
                 ev.Duration.ToString("c", CultureInfo.InvariantCulture),
-                ev.Period.ToString(),
+                FormatPeriod(ev),
                 ev.Description.Replace(Separator, ' '),
                 ev.Url.Replace(Separator, ' '),
                 ev.Enabled.ToString(),
@@ -115,6 +115,8 @@ public static class ScheduleFile
             problem = string.Format(Strings.Schedule_InvalidFinish, fields[1]);
         else if (!TryParseDuration(fields[2], out var duration))
             problem = string.Format(Strings.Schedule_InvalidDuration, fields[2]);
+        else if (!TryParseCustomDetails(fields[3], out var customDays, out var customInterval))
+            problem = string.Format(Strings.Schedule_InvalidCustomPeriod, fields[3]);
         else if (!bool.TryParse(fields[6].Trim(), out var enabled))
             problem = string.Format(Strings.Schedule_InvalidEnabled, fields[6]);
         else
@@ -124,11 +126,52 @@ public static class ScheduleFile
                 Finish = finish,
                 Duration = duration,
                 Period = ParsePeriod(fields[3]),
+                CustomDays = customDays,
+                CustomInterval = customInterval,
                 Description = fields[4],
                 Url = fields[5],
                 Enabled = enabled,
             };
         return problem.Length == 0;
+    }
+
+    // Il periodo personalizzato porta i dettagli nella stessa colonna: "Custom Mon,Thu" oppure
+    // "Custom 1.02:00:00". LaunchPlanner_Forms legge solo le prime 5 lettere, quindi resta compatibile.
+    private static string FormatPeriod(ScheduledEvent ev)
+    {
+        if (ev.Period != Periodicity.Custom)
+            return ev.Period.ToString();
+        if (ev.CustomDays != WeekDays.None)
+            return $"{ev.Period} {string.Join(',', WeekDaysExtensions.InOrder.Where(day => ev.CustomDays.HasFlag(day)).Select(DayCode))}";
+        if (ev.CustomInterval > TimeSpan.Zero)
+            return $"{ev.Period} {ev.CustomInterval.ToString("c", CultureInfo.InvariantCulture)}";
+        return ev.Period.ToString();
+    }
+
+    private static string DayCode(WeekDays day) => day.ToString()[..3];
+
+    private static bool TryParseCustomDetails(string field, out WeekDays days, out TimeSpan interval)
+    {
+        days = WeekDays.None;
+        interval = TimeSpan.Zero;
+        var text = field.Trim();
+        var space = text.IndexOf(' ');
+        if (ParsePeriod(text) != Periodicity.Custom || space < 0)
+            return true;
+
+        var details = text[(space + 1)..].Trim();
+        if (details.Contains(':'))
+            return TryParseDuration(details, out interval) && interval > TimeSpan.Zero;
+
+        foreach (var code in details.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var day = WeekDaysExtensions.InOrder.FirstOrDefault(
+                candidate => string.Equals(DayCode(candidate), code, StringComparison.OrdinalIgnoreCase));
+            if (day == WeekDays.None)
+                return false;
+            days |= day;
+        }
+        return days != WeekDays.None;
     }
 
     private static bool TryParseDate(string text, out DateTime date)

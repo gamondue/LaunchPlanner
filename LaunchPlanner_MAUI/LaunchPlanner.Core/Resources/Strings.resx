@@ -27,6 +27,7 @@
   <data name="Settings_DataFolder_Default" xml:space="preserve"><value>Use default</value></data>
   <data name="Settings_DataFolder_RestartNeeded" xml:space="preserve"><value>The new location will be used the next time LaunchPlanner starts.</value></data>
   <data name="Error_DataFolderChangeFailed" xml:space="preserve"><value>Cannot change the location of the schedule file: {0}</value></data>
+  <data name="Error_DataFolderSeedFailed" xml:space="preserve"><value>Cannot copy the initial files into the data folder: {0}</value></data>
 
   <data name="Common_Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="Common_No" xml:space="preserve"><value>No</value></data>
@@ -59,6 +60,10 @@
   <data name="Events_Tooltip_DurationSeconds" xml:space="preserve"><value>Duration seconds.</value></data>
   <data name="Events_Tooltip_Period" xml:space="preserve"><value>Select how often the event repeats.</value></data>
   <data name="Events_Tooltip_Enabled" xml:space="preserve"><value>Enable or disable the event.</value></data>
+  <data name="Events_CustomDays" xml:space="preserve"><value>Days in which event can fire</value></data>
+  <data name="Events_CustomInterval" xml:space="preserve"><value>Time period of repetitions</value></data>
+  <data name="Events_Tooltip_CustomDay" xml:space="preserve"><value>Repeats the event on this day, at the start time. Resets the period.</value></data>
+  <data name="Events_Tooltip_CustomInterval" xml:space="preserve"><value>Repeats the event at this interval from the start. Clears the chosen days.</value></data>
   <data name="Events_Tooltip_Description" xml:space="preserve"><value>Enter a short description.</value></data>
   <data name="Events_Tooltip_Url" xml:space="preserve"><value>Enter the URL or file path to launch.</value></data>
   <data name="Events_Tooltip_Clear" xml:space="preserve"><value>Clear the form and reset defaults.</value></data>
@@ -69,6 +74,7 @@
   <data name="Events_Tooltip_Close" xml:space="preserve"><value>Close the event editor.</value></data>
   <data name="Events_Tooltip_EventList" xml:space="preserve"><value>Select an event to edit it.</value></data>
   <data name="EventRow_Duration" xml:space="preserve"><value>duration</value></data>
+  <data name="EventRow_CustomEvery" xml:space="preserve"><value>every {0}</value></data>
   <data name="Events_DurationDays_Short" xml:space="preserve"><value>d</value><comment>Column heading above the days field of the duration</comment></data>
   <data name="Events_DurationHours_Short" xml:space="preserve"><value>h</value><comment>Column heading above the hours field of the duration</comment></data>
   <data name="Events_DurationMinutes_Short" xml:space="preserve"><value>min</value><comment>Column heading above the minutes field of the duration</comment></data>
@@ -120,6 +126,7 @@
   <data name="Schedule_InvalidFinish" xml:space="preserve"><value>Invalid date format (end): {0}</value></data>
   <data name="Schedule_InvalidDuration" xml:space="preserve"><value>Invalid duration format: {0}</value></data>
   <data name="Schedule_InvalidEnabled" xml:space="preserve"><value>Invalid Enabled value: {0}</value></data>
+  <data name="Schedule_InvalidCustomPeriod" xml:space="preserve"><value>Invalid custom period: {0}</value></data>
 
   <data name="Error_PeriodRequired" xml:space="preserve"><value>Choose how often the event repeats</value></data>
   <data name="Error_InvalidTime" xml:space="preserve"><value>Invalid time: use the format hours:minutes:seconds</value></data>

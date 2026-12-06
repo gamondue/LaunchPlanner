@@ -69,9 +69,13 @@ public static class OccurrenceCalculator
         _ => null,
     };
 
-    // Il periodo personalizzato si ricava dalla durata, come in LaunchPlanner_Forms
+    // Giorni scelti, oppure passo fisso; senza nessuno dei due il periodo si ricava dalla durata,
+    // come in LaunchPlanner_Forms
     private static Recurrence? CustomRecurrence(ScheduledEvent ev)
     {
+        if (ev.CustomDays != WeekDays.None) return Every(ev, OneDay, day => ev.CustomDays.Includes(day));
+        if (ev.CustomInterval > TimeSpan.Zero) return Every(ev, ev.CustomInterval);
+
         if (ev.Duration <= TimeSpan.FromSeconds(1)) return Every(ev, TimeSpan.FromMinutes(1));
         if (ev.Duration <= TimeSpan.FromMinutes(1)) return Every(ev, TimeSpan.FromHours(1));
         if (ev.Duration <= TimeSpan.FromHours(1)) return Every(ev, OneDay);

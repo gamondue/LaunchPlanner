@@ -77,6 +77,14 @@
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- I file .txt di Resources\Raw vanno nella cartella dei dati al primo avvio (vedi AppPaths.SeedDefaultFolder).
+	     Il programma non può elencare le proprie risorse: i nomi gli arrivano in un attributo dell'assembly.
+	     AboutAssets.txt è la nota del modello MAUI, non un file per l'utente -->
+	<ItemGroup>
+		<SeedAsset Include="Resources\Raw\*.txt" Exclude="Resources\Raw\AboutAssets.txt" />
+		<AssemblyMetadata Include="SeedAssets" Value="@(SeedAsset->'%(Filename)%(Extension)', '|')" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="10.0.120" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.14" />

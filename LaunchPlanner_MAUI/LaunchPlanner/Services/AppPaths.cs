@@ -1,6 +1,8 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using LaunchPlanner.Core.Persistence;
+using LaunchPlanner.Core.Resources;
 using LaunchPlanner.Core.Services;
 
 namespace LaunchPlanner.Services
@@ -33,9 +35,35 @@ namespace LaunchPlanner.Services
                 StoreSelectedFolder(null);
 #endif
             var folder = SelectedFolder();
+            if (folder == DefaultFolder())
+                SeedDefaultFolder(folder, log);
             Directory.CreateDirectory(folder);
             return new FileEventRepository(Path.Combine(folder, ScheduleFileName), FiredPath);
         }
+
+        // Al primo avvio la cartella predefinita, se manca o è vuota, riceve i file .txt di Resources\Raw.
+        // Un errore non deve impedire l'avvio: il programma parte comunque, senza quei file
+        private static void SeedDefaultFolder(string folder, ActivityLog log)
+        {
+            try
+            {
+                DataFolderSeeder.Seed(folder, SeedAssetNames(), OpenAppPackageFile);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log.AddError(string.Format(Strings.Error_DataFolderSeedFailed, ex.Message));
+            }
+        }
+
+        // I nomi scritti dalla compilazione nell'attributo SeedAssets, vedi LaunchPlanner_MAUI.csproj
+        private static string[] SeedAssetNames() =>
+            typeof(AppPaths).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "SeedAssets")?.Value?
+                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+
+        // Su un altro thread: l'avvio è sincrono e l'attesa sul thread dell'interfaccia potrebbe bloccarsi
+        private static Stream OpenAppPackageFile(string name) =>
+            Task.Run(() => FileSystem.Current.OpenAppPackageFileAsync(name)).GetAwaiter().GetResult();
 
         // Il file nel cloud scelto dall'utente, o null se il file degli eventi sta in una cartella
         public static (string Uri, string Name)? CloudFile()

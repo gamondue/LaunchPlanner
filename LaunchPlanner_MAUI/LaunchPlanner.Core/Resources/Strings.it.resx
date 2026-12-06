@@ -27,6 +27,7 @@
   <data name="Settings_DataFolder_Default" xml:space="preserve"><value>Usa predefinita</value></data>
   <data name="Settings_DataFolder_RestartNeeded" xml:space="preserve"><value>La nuova posizione sarà usata al prossimo avvio di LaunchPlanner.</value></data>
   <data name="Error_DataFolderChangeFailed" xml:space="preserve"><value>Impossibile cambiare la posizione del file degli eventi: {0}</value></data>
+  <data name="Error_DataFolderSeedFailed" xml:space="preserve"><value>Impossibile copiare i file iniziali nella cartella dei dati: {0}</value></data>
 
   <data name="Common_Yes" xml:space="preserve"><value>Sì</value></data>
   <data name="Common_No" xml:space="preserve"><value>No</value></data>
@@ -59,6 +60,10 @@
   <data name="Events_Tooltip_DurationSeconds" xml:space="preserve"><value>Secondi della durata.</value></data>
   <data name="Events_Tooltip_Period" xml:space="preserve"><value>Seleziona quanto spesso si ripete l'evento.</value></data>
   <data name="Events_Tooltip_Enabled" xml:space="preserve"><value>Abilita o disabilita l'evento.</value></data>
+  <data name="Events_CustomDays" xml:space="preserve"><value>Giorni in cui l'evento può attivarsi</value></data>
+  <data name="Events_CustomInterval" xml:space="preserve"><value>Periodo di tempo di ripetizione</value></data>
+  <data name="Events_Tooltip_CustomDay" xml:space="preserve"><value>Ripete l'evento in questo giorno, all'ora di inizio. Azzera il periodo.</value></data>
+  <data name="Events_Tooltip_CustomInterval" xml:space="preserve"><value>Ripete l'evento a questo intervallo dall'inizio. Toglie i giorni scelti.</value></data>
   <data name="Events_Tooltip_Description" xml:space="preserve"><value>Inserisci una breve descrizione.</value></data>
   <data name="Events_Tooltip_Url" xml:space="preserve"><value>Inserisci l'URL o il percorso file da avviare.</value></data>
   <data name="Events_Tooltip_Clear" xml:space="preserve"><value>Pulisce il modulo e ripristina i valori predefiniti.</value></data>
@@ -69,6 +74,7 @@
   <data name="Events_Tooltip_Close" xml:space="preserve"><value>Chiude l'editor eventi.</value></data>
   <data name="Events_Tooltip_EventList" xml:space="preserve"><value>Seleziona un evento per modificarlo.</value></data>
   <data name="EventRow_Duration" xml:space="preserve"><value>durata</value></data>
+  <data name="EventRow_CustomEvery" xml:space="preserve"><value>ogni {0}</value></data>
   <data name="Events_DurationDays_Short" xml:space="preserve"><value>g</value><comment>Intestazione sopra il campo dei giorni della durata</comment></data>
   <data name="Events_DurationHours_Short" xml:space="preserve"><value>h</value><comment>Intestazione sopra il campo delle ore della durata</comment></data>
   <data name="Events_DurationMinutes_Short" xml:space="preserve"><value>min</value><comment>Intestazione sopra il campo dei minuti della durata</comment></data>
@@ -120,6 +126,7 @@
   <data name="Schedule_InvalidFinish" xml:space="preserve"><value>Formato data non valido (fine): {0}</value></data>
   <data name="Schedule_InvalidDuration" xml:space="preserve"><value>Formato durata non valido: {0}</value></data>
   <data name="Schedule_InvalidEnabled" xml:space="preserve"><value>Valore di Abilitato non valido: {0}</value></data>
+  <data name="Schedule_InvalidCustomPeriod" xml:space="preserve"><value>Periodo personalizzato non valido: {0}</value></data>
 
   <data name="Error_PeriodRequired" xml:space="preserve"><value>Definire la periodicità dell'evento</value></data>
   <data name="Error_InvalidTime" xml:space="preserve"><value>Orario non valido: usare il formato ore:minuti:secondi</value></data>

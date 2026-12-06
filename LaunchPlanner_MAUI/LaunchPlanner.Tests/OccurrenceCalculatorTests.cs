@@ -153,6 +153,33 @@ public sealed class OccurrenceCalculatorTests
     }
 
     [Fact]
+    public void Custom_WithDays_OccursOnlyOnThoseDaysAtTheStartTime()
+    {
+        // 10 marzo 2026 è martedì
+        var ev = Event(Periodicity.Custom, new DateTime(2026, 3, 10, 8, 20, 30), TimeSpan.FromDays(2))
+            with { CustomDays = WeekDays.Monday | WeekDays.Thursday };
+
+        Assert.Equal(new DateTime(2026, 3, 12, 8, 20, 30),
+            OccurrenceCalculator.Next(ev, new DateTime(2026, 3, 10, 9, 0, 0)));
+        Assert.Equal(new DateTime(2026, 3, 16, 8, 20, 30),
+            OccurrenceCalculator.Next(ev, new DateTime(2026, 3, 12, 9, 0, 0)));
+        Assert.Equal(new DateTime(2026, 3, 12, 8, 20, 30),
+            OccurrenceCalculator.Latest(ev, new DateTime(2026, 3, 15, 9, 0, 0)));
+    }
+
+    [Fact]
+    public void Custom_WithInterval_RepeatsAtThatStepFromTheStart()
+    {
+        var ev = Event(Periodicity.Custom, new DateTime(2026, 3, 10, 8, 20, 30), TimeSpan.FromDays(2))
+            with { CustomInterval = new TimeSpan(1, 2, 0, 0) };
+
+        Assert.Equal(new DateTime(2026, 3, 12, 12, 20, 30),
+            OccurrenceCalculator.Next(ev, new DateTime(2026, 3, 11, 11, 0, 0)));
+        Assert.Equal(new DateTime(2026, 3, 11, 10, 20, 30),
+            OccurrenceCalculator.Latest(ev, new DateTime(2026, 3, 11, 11, 0, 0)));
+    }
+
+    [Fact]
     public void Next_IsNull_PastTheFinish()
     {
         var start = new DateTime(2026, 3, 10, 8, 0, 0);

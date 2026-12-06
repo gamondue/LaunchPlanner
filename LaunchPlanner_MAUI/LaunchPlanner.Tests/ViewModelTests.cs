@@ -365,6 +365,192 @@ public sealed class ViewModelTests
     }
 
     [Fact]
+    public void LeavingARowWithoutSaving_RestoresItAndTheSaveButton()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample("a"), Sample("b")]);
+        var first = f.Events.Rows[0];
+        f.Events.SelectedRow = first;
+        f.Events.Description = "z";
+        f.Events.StartTime = "23:00:00";
+        first.IsEnabled = false;
+
+        f.Events.SelectedRow = f.Events.Rows.Single(row => row.Description == "b");
+
+        Assert.Equal([Sample("a"), Sample("b")], f.Store.Events);
+        Assert.Equal(Sample("a"), first.Event);
+        Assert.Equal(["a", "b"], f.Events.Rows.Select(row => row.Description));
+        Assert.Equal("b", f.Events.Description);
+        Assert.False(f.Events.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void LeavingARowAfterSaving_KeepsTheSavedValues()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample("a"), Sample("b")]);
+        var first = f.Events.Rows[0];
+        f.Events.SelectedRow = first;
+        f.Events.Description = "a salvata";
+        f.Events.SaveCommand.Execute(null);
+        f.Events.Description = "a non salvata";
+
+        f.Events.SelectedRow = f.Events.Rows.Single(row => row.Description == "b");
+
+        Assert.Equal("a salvata", first.Description);
+        Assert.False(f.Events.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void LeavingARow_KeepsTheOtherUnsavedChanges()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample("a"), Sample("b"), Sample("c")]);
+        f.Events.SelectedRow = f.Events.Rows[0];
+        f.Events.Description = "a cambiata";
+        f.Events.Rows[2].IsEnabled = false;
+
+        f.Events.SelectedRow = f.Events.Rows.Single(row => row.Description == "b");
+
+        Assert.Equal(["a", "b", "c"], f.Store.Events.Select(ev => ev.Description));
+        Assert.False(f.Store.Events[2].Enabled);
+        Assert.True(f.Events.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void ClearingTheForm_RestoresTheUnsavedRow()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample("a")]);
+        f.Events.SelectedRow = f.Events.Rows[0];
+        f.Events.Description = "cambiata";
+
+        f.Events.ClearCommand.Execute(null);
+
+        Assert.Equal("a", Assert.Single(f.Store.Events).Description);
+        Assert.False(f.Events.HasUnsavedChanges);
+    }
+
+    private static PeriodOption Option(Periodicity period) => PeriodOption.All.Single(o => o.Period == period);
+
+    [Fact]
+    public void CustomControls_AreShownOnlyForTheCustomPeriod()
+    {
+        var f = new Fixture();
+        Assert.False(f.Events.IsCustomPeriod);
+
+        f.Events.SelectedPeriod = Option(Periodicity.Custom);
+        Assert.True(f.Events.IsCustomPeriod);
+
+        f.Events.SelectedPeriod = Option(Periodicity.Day);
+        Assert.False(f.Events.IsCustomPeriod);
+    }
+
+    [Fact]
+    public void CustomDays_AreListedFromMondayToSunday()
+    {
+        var f = new Fixture();
+
+        Assert.Equal(
+            [WeekDays.Monday, WeekDays.Tuesday, WeekDays.Wednesday, WeekDays.Thursday, WeekDays.Friday, WeekDays.Saturday, WeekDays.Sunday],
+            f.Events.CustomDays.Select(day => day.Day));
+    }
+
+    [Fact]
+    public void CheckingADay_ZeroesTheCustomInterval()
+    {
+        var f = new Fixture();
+        f.Events.SelectedPeriod = Option(Periodicity.Custom);
+        f.Events.CustomIntervalHours = "2";
+        f.Events.CustomIntervalMinutes = "30";
+
+        f.Events.CustomDays[0].IsChecked = true;
+
+        Assert.Equal(["0", "0", "0", "0"],
+            [f.Events.CustomIntervalDays, f.Events.CustomIntervalHours, f.Events.CustomIntervalMinutes, f.Events.CustomIntervalSeconds]);
+        Assert.True(f.Events.CustomDays[0].IsChecked);
+    }
+
+    [Fact]
+    public void ANonZeroInterval_ClearsTheDays()
+    {
+        var f = new Fixture();
+        f.Events.SelectedPeriod = Option(Periodicity.Custom);
+        f.Events.CustomDays[0].IsChecked = true;
+        f.Events.CustomDays[4].IsChecked = true;
+
+        f.Events.CustomIntervalMinutes = "0";
+        Assert.True(f.Events.CustomDays[0].IsChecked);
+
+        f.Events.CustomIntervalMinutes = "45";
+
+        Assert.All(f.Events.CustomDays, day => Assert.False(day.IsChecked));
+        Assert.Equal("45", f.Events.CustomIntervalMinutes);
+    }
+
+    [Fact]
+    public void CustomDays_AreAppliedToTheSelectedEvent()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample() with { Period = Periodicity.Custom, CustomInterval = TimeSpan.FromHours(3) }]);
+        f.Events.SelectedRow = f.Events.Rows[0];
+        Assert.Equal("3", f.Events.CustomIntervalHours);
+
+        f.Events.CustomDays[2].IsChecked = true;
+
+        var ev = Assert.Single(f.Store.Events);
+        Assert.Equal(WeekDays.Wednesday, ev.CustomDays);
+        Assert.Equal(TimeSpan.Zero, ev.CustomInterval);
+    }
+
+    [Fact]
+    public void SelectingAnEvent_ShowsItsCustomDays()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample() with { Period = Periodicity.Custom, CustomDays = WeekDays.Tuesday | WeekDays.Saturday }]);
+
+        f.Events.SelectedRow = f.Events.Rows[0];
+
+        Assert.Equal([false, true, false, false, false, true, false], f.Events.CustomDays.Select(day => day.IsChecked));
+        Assert.False(f.Events.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void CustomDetails_AreDroppedForOtherPeriods()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample() with { Period = Periodicity.Custom, CustomDays = WeekDays.Monday }]);
+        f.Events.SelectedRow = f.Events.Rows[0];
+
+        f.Events.SelectedPeriod = Option(Periodicity.Day);
+
+        Assert.Equal(WeekDays.None, Assert.Single(f.Store.Events).CustomDays);
+    }
+
+    [Fact]
+    public void Row_ShowsTheCustomDetailsNextToThePeriod()
+    {
+        var f = new Fixture();
+        f.Store.Replace([Sample() with { Period = Periodicity.Custom, CustomInterval = TimeSpan.FromHours(3) }]);
+
+        Assert.EndsWith($"({string.Format(Strings.EventRow_CustomEvery, "03:00:00")})", f.Events.Rows[0].Period);
+    }
+
+    [Fact]
+    public void AddingACustomEvent_StoresItsInterval()
+    {
+        var f = new Fixture();
+        f.Events.StartTime = "10:00:00";
+        f.Events.SelectedPeriod = Option(Periodicity.Custom);
+        f.Events.CustomIntervalDays = "2";
+
+        f.Events.AddCommand.Execute(null);
+
+        Assert.Equal(TimeSpan.FromDays(2), Assert.Single(f.Store.Events).CustomInterval);
+        Assert.Equal("0", f.Events.CustomIntervalDays);
+    }
+
+    [Fact]
     public void RowEnabledText_FollowsTheCheckbox()
     {
         var f = new Fixture();

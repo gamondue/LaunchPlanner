@@ -79,6 +79,13 @@ public sealed class EventStore(IEventRepository repository, ActivityLog log)
         SetUnsavedChanges(true);
     }
 
+    // Annulla le modifiche a una riga e riporta lo stato di salvataggio a com'era prima di farle
+    public void Revert(int index, ScheduledEvent original, bool hadUnsavedChanges)
+    {
+        Update(index, original);
+        SetUnsavedChanges(hadUnsavedChanges);
+    }
+
     public void Save()
     {
         // L'elenco in memoria non rappresenta il file: salvarlo lo cancellerebbe

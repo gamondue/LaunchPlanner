@@ -1,0 +1,11 @@
+﻿Istante Inizio	Istante Fine	Durata	Periodicità	Descrizione	URL	Abilitato
+02/10/2018 14:50:00	10/06/2030 15:05:00	00:15:00	Weekday	TG Leonardo	https://www.raiplay.it/dirette/rai3	True
+06/09/2013 13:30:00	10/06/2030 18:00:00	01:30:00	Weekday	Un giorno da pecora	https://www.raiplaysound.it/radio1	True
+22/07/2008 11:00:00	31/12/2030 12:00:00	04:00:00	Day		http://www.ilfattoquotidiano.it/	True
+15/09/2013 16:00:00	10/06/2030 16:30:00	00:45:00	Weekday	610	https://www.raiplaysound.it/radio2	True
+11/09/2017 07:45:00	15/06/2030 10:30:00	01:30:00	Weekday	Il ruggito del coniglio	https://www.raiplaysound.it/radio2	True
+17/09/2018 21:15:00	20/06/2030 23:59:00	02:00:00	Friday	Propaganda Live	http://www.la7.it/dirette-tv	True
+11/09/2018 19:45:00	15/06/2030 21:00:00	01:30:00	Weekday	Caterpillar	https://www.raiplaysound.it/radio2	True
+16/06/2018 21:15:00	28/11/2030 23:38:17	1.00:00:00	Saturday	Ulisse: Il piacere della scoperta	http://www.raiplay.it/dirette/rai3	False
+04/07/2018 21:10:00	28/11/2030 23:38:17	00:03:00	QuarterOfHour	Avvertimento ad alta frequenza	http://www.raiplay.it/	False
+17/09/2018 21:25:00	20/06/2030 23:59:00	02:00:00	Wednesday	Cazzullo	http://www.la7.it/dirette-tv	True

@@ -112,6 +112,50 @@ public sealed class ScheduleFileTests
         Assert.Equal(Header + "02/10/2018 14:50:00\t10/06/2030 15:05:00\t00:15:00\tWeekday\tcon tab\tu\tTrue\r\n", text);
     }
 
+    [Fact]
+    public void CustomPeriod_KeepsDaysAndIntervalInThePeriodColumn()
+    {
+        var start = new DateTime(2026, 3, 10, 8, 0, 0);
+        var days = new ScheduledEvent
+        {
+            Start = start, Finish = start.AddYears(1), Period = Periodicity.Custom,
+            CustomDays = WeekDays.Monday | WeekDays.Sunday, Description = "d", Url = "u", Enabled = true,
+        };
+        var interval = days with { CustomDays = WeekDays.None, CustomInterval = new TimeSpan(1, 2, 3, 4) };
+
+        var text = ScheduleFile.Format([days, interval]);
+
+        Assert.Contains("\tCustom Mon,Sun\t", text);
+        Assert.Contains("\tCustom 1.02:03:04\t", text);
+        Assert.Equal([days, interval], ScheduleFile.Parse(text).Events);
+    }
+
+    [Fact]
+    public void CustomPeriod_WithoutDetails_StaysTheOldDurationBasedOne()
+    {
+        var text = Header + "02/10/2018 14:50:00\t10/06/2030\t00:01:00\tCustom\td\tu\tTrue";
+
+        var ev = Assert.Single(ScheduleFile.Parse(text).Events);
+
+        Assert.Equal(Periodicity.Custom, ev.Period);
+        Assert.Equal(WeekDays.None, ev.CustomDays);
+        Assert.Equal(TimeSpan.Zero, ev.CustomInterval);
+    }
+
+    [Theory]
+    [InlineData("Custom Mon,Xyz")]
+    [InlineData("Custom 1:2")]
+    [InlineData("Custom 00:00:00")]
+    public void CustomPeriod_WithBadDetails_IsReported(string period)
+    {
+        var text = Header + $"02/10/2018 14:50:00\t10/06/2030\t00:01:00\t{period}\td\tu\tTrue";
+
+        var result = ScheduleFile.Parse(text);
+
+        Assert.Empty(result.Events);
+        Assert.Single(result.Errors);
+    }
+
     [Theory]
     [InlineData("nessuno", Periodicity.NonPeriodical)]
     [InlineData("SingleShot", Periodicity.SingleShot)]
